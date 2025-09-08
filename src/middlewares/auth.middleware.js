@@ -1,0 +1,57 @@
+const userModel = require("../models/user.model");
+const jwt = require("jsonwebtoken");
+
+async function authSeller(req, res, next) {
+  const token = req.cookies.token;
+  if (!token) {
+    return res.status(401).json({
+      message: "Unauthorized",
+    });
+  }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await userModel.findById(decoded.id);
+
+    if (user.role !== "seller") {
+      return res.status(403).json({
+        message: "Forbidden, you do not have the required role",
+      });
+    }
+
+    req.seller = user;
+
+    next();
+  } catch (err) {
+    console.log(err);
+    res.status(401).json({
+      message: "Unauthorized",
+    });
+  }
+}
+
+const authUser = async (req, res, next) => {
+  let token = req.cookies.token;
+
+  try {
+    if (!token)
+      return res
+        .status(401)
+        .json({ message: "Token not found! Unauthorized user" });
+
+    let decode = jwt.verify(token, process.env.JWT_SECRET);
+
+    let user = await userModel.findById(decode.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    req.user = user;
+    next();
+  } catch (error) {
+    console.log("error in auth middleware", error.message);
+  }
+};
+
+module.exports = {
+  authSeller,
+  authUser,
+};
