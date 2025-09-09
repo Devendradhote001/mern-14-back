@@ -11,8 +11,9 @@ router.get("/me", authUser, (req, res) => {
 /* POST /api/auth/user/register */
 router.post("/user/register", authController.registerUser);
 router.post("/user/login", authController.loginUser);
+router.get("/user/logout", authController.logoutUser);
 
-router.post("/seller/register", authController.registerSeller);
-router.post("/seller/login", authController.loginSeller);
+router.patch("/seller/register", authUser, authController.registerSeller);
+// router.post("/seller/login", authController.loginSeller);
 
 module.exports = router;
