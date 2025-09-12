@@ -6,7 +6,6 @@ const crypto = require("crypto");
 const createOrder = async (req, res) => {
   try {
     const { amount, currency, user_id, product_id } = req.body;
-    console.log(amount, currency, user_id, product_id);
 
     const options = {
       amount: amount * 100,
@@ -15,6 +14,7 @@ const createOrder = async (req, res) => {
     };
 
     const order = await razorpayInstance.orders.create(options);
+    console.log(order);
 
     if (!order)
       return res.status(400).json({ message: "Order generation failed" });
@@ -44,20 +44,24 @@ const createOrder = async (req, res) => {
 
 const verifyPayment = async (req, res) => {
   try {
-    let { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
-      req.body;
+    let {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      order_id,
+    } = req.body;
 
-    const sign = razorpay_order_id + razorpay_payment_id;
+
+    const sign = razorpay_order_id + "|" + razorpay_payment_id;
 
     const expectedSignature = crypto
-      .createHmac("sha256", razorpay_signature)
+      .createHmac("sha256", process.env.RAZORPAY_SECRET_KEY)
       .update(sign.toString())
       .digest("hex");
-    console.log(expectedSignature);
 
-    if (expectedSignature === process.env.RAZORPAY_SECRET_KEY) {
+    if (expectedSignature === razorpay_signature) {
       await PaymentModel.findOneAndUpdate(
-        { razorpay_order_id },
+        { order_id },
         {
           status: "SUCCESS",
           payment_id: razorpay_payment_id,
@@ -70,7 +74,7 @@ const verifyPayment = async (req, res) => {
       });
     } else {
       await PaymentModel.findOneAndUpdate(
-        { razorpay_order_id },
+        { order_id },
         {
           status: "FAILED",
           payment_id: razorpay_payment_id,
